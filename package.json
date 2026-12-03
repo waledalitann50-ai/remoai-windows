@@ -1,7 +1,7 @@
 {
   "name": "remoai",
   "productName": "Remoai",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "REMO — تطبيق واحد للمحادثة والتحليل والكتابة وإنشاء الصور والفيديو، مع أدوات عمل متكاملة بالعربية والإنجليزية.",
   "author": "REMO Desktop Studio",
   "main": "main.js",
