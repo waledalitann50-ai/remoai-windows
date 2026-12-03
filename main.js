@@ -1,6 +1,15 @@
-const { app, BrowserWindow, Tray, Menu, shell, session, dialog, Notification } = require("electron");
+const { app, BrowserWindow, Tray, Menu, shell, session, dialog, Notification, screen } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
+
+// One instance only: relaunching the app focuses the window it already has.
+const gotTheLock = app.requestSingleInstanceLock();
+if (!gotTheLock) app.quit();
+
+// Some Windows GPUs paint a blank or frozen window with the site's layers
+// missing, so the renderer runs in software mode.
+app.disableHardwareAcceleration();
+app.commandLine.appendSwitch("disable-features", "CalculateNativeWinOcclusion");
 
 const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, "remo-app.json"), "utf8"));
 const target = manifest.application || {};
@@ -24,26 +33,79 @@ function isAuthPopup(url) {
   try { const host = new URL(url).hostname; return authHosts.some((allowed) => host === allowed || host.endsWith("." + allowed)); } catch { return false; }
 }
 
+const LOADING_PAGE = path.join(__dirname, "loading.html");
+
 let mainWindow = null;
 let tray = null;
+let loadAttempts = 0;
+
+function showWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function loadSite() {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindow.loadURL(target.website_url);
+}
 
 function createWindow() {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    showWindow();
+    return;
+  }
+  const area = screen.getPrimaryDisplay().workAreaSize;
   mainWindow = new BrowserWindow({
-    width: winConfig.width || 1280,
-    height: winConfig.height || 800,
+    width: Math.min(winConfig.width || 1280, area.width - 24),
+    height: Math.min(winConfig.height || 800, area.height - 24),
+    minWidth: 900,
+    minHeight: 600,
+    center: true,
+    show: false,
+    autoHideMenuBar: true,
     fullscreen: Boolean(winConfig.fullscreen),
-    backgroundColor: winConfig.title_bar_color || "#0E1015",
+    backgroundColor: "#0E1015",
     title: target.name || "REMO App",
     icon: hasIcon ? iconPath : undefined,
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      backgroundThrottling: false,
       partition: winConfig.keep_session ? "persist:remo" : undefined,
     },
   });
 
-  mainWindow.loadURL(target.website_url);
+  // The window opens on a built-in loading screen, never on an empty coloured frame.
+  mainWindow.loadFile(LOADING_PAGE);
+  mainWindow.once("ready-to-show", () => {
+    mainWindow.show();
+    loadSite();
+  });
+
+  mainWindow.webContents.on("did-finish-load", () => {
+    if (mainWindow && !mainWindow.isVisible()) mainWindow.show();
+  });
+
+  mainWindow.webContents.on("did-fail-load", (_event, code, _description, _url, isMainFrame) => {
+    if (!isMainFrame || code === -3) return;
+    loadAttempts += 1;
+    if (loadAttempts <= 2) {
+      setTimeout(loadSite, 1500 * loadAttempts);
+      return;
+    }
+    mainWindow.loadFile(LOADING_PAGE).then(() => {
+      mainWindow.webContents.executeJavaScript("window.remoShowError && window.remoShowError()");
+    });
+  });
+
+  mainWindow.webContents.on("render-process-gone", () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    loadAttempts += 1;
+    if (loadAttempts <= 3) loadSite();
+  });
 
   mainWindow.webContents.on("will-navigate", (event, url) => {
     if (isInternal(url) || isAuthPopup(url)) return;
@@ -150,7 +212,11 @@ function isNewer(latest, current) {
 }
 
 app.whenReady().then(() => {
-  session.defaultSession.setPermissionRequestHandler((_contents, permission, callback) => {
+  // Present as a normal browser so the site serves its full desktop build.
+  app.userAgentFallback = app.userAgentFallback.replace(/\sElectron\/[\d.]+/i, "");
+
+  const appSession = winConfig.keep_session ? session.fromPartition("persist:remo") : session.defaultSession;
+  appSession.setPermissionRequestHandler((_contents, permission, callback) => {
     if (permission === "media") return callback(Boolean(winConfig.allow_camera_mic));
     if (permission === "notifications") return callback(Boolean(windows.notifications));
     return callback(false);
@@ -160,8 +226,11 @@ app.whenReady().then(() => {
   if (windows.tray) createTray();
   setTimeout(checkForUpdates, 4000);
 
+  app.on("second-instance", () => showWindow());
+
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    else showWindow();
   });
 });
 
