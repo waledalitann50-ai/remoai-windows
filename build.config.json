@@ -1,6 +1,6 @@
 {
   "schema": "remo.build/1",
-  "generated_at": "2026-12-03T19:28:55.795Z",
+  "generated_at": "2026-12-03T20:05:25.193Z",
   "platform": "windows",
   "target_os": "both",
   "architecture": "both",
@@ -9,7 +9,7 @@
   ],
   "product": {
     "name": "Remoai",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "company": "",
     "app_id": "com.remo.remoai",
     "website_url": "https://remoai.base44.app/",
@@ -18,8 +18,8 @@
     "accent_color": "#6D4AFF"
   },
   "expected_outputs": {
-    "setup_exe": "remoai-Setup-1.0.1.exe",
-    "portable_exe": "remoai-1.0.1-portable.exe"
+    "setup_exe": "remoai-Setup-1.0.2.exe",
+    "portable_exe": "remoai-1.0.2-portable.exe"
   },
   "build_server": {
     "required": true,
