@@ -5,7 +5,7 @@
     "website_url": "https://remoai.base44.app/",
     "description": "REMO — تطبيق واحد للمحادثة والتحليل والكتابة وإنشاء الصور والفيديو، مع أدوات عمل متكاملة بالعربية والإنجليزية.",
     "company_name": "",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "icon_url": "https://base44.app/api/apps/6b11b47799fc0fb19789a99e/files/mp/public/6b11b47799fc0fb19789a99e/0c34b0526e240a475599243cf6941db8_57590.jpg",
     "splash_url": "",
     "accent_color": "#6D4AFF",
@@ -35,7 +35,7 @@
   ],
   "meta": {
     "schema": "remo.app/1",
-    "generated_at": "2026-12-03T20:21:49.864Z",
+    "generated_at": "2026-12-03T20:34:23.612Z",
     "generated_by": "REMO Desktop Studio"
   }
 }
