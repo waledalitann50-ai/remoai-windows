@@ -10,8 +10,15 @@ const APP_ID = "com.remo.remoai";
 app.setAppUserModelId(APP_ID);
 const iconPath = ["icon.ico", "icon.png"].map((name) => path.join(__dirname, "assets", name)).find((file) => fs.existsSync(file));
 const hasIcon = Boolean(iconPath);
-const appOrigin = (() => { try { return new URL(target.website_url).origin; } catch { return ""; } })();
-function isInternal(url) { try { return new URL(url).origin === appOrigin; } catch { return false; } }
+const appHost = (() => { try { return new URL(target.website_url).hostname; } catch { return ""; } })();
+const platformHosts = ["base44.app", "base44.com"];
+function isInternal(url) {
+  try {
+    const host = new URL(url).hostname;
+    if (host === appHost) return true;
+    return platformHosts.some((base) => host === base || host.endsWith("." + base));
+  } catch { return false; }
+}
 const authHosts = ["accounts.google.com", "login.microsoftonline.com", "appleid.apple.com", "www.facebook.com", "github.com"];
 function isAuthPopup(url) {
   try { const host = new URL(url).hostname; return authHosts.some((allowed) => host === allowed || host.endsWith("." + allowed)); } catch { return false; }
@@ -46,7 +53,16 @@ function createWindow() {
   });
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (isInternal(url) || isAuthPopup(url)) return { action: "allow" };
+    if (isInternal(url) || isAuthPopup(url)) {
+      return {
+        action: "allow",
+        overrideBrowserWindowOptions: {
+          width: 520,
+          height: 720,
+          autoHideMenuBar: true,
+        },
+      };
+    }
     if (winConfig.external_links === "browser") {
       shell.openExternal(url);
       return { action: "deny" };
