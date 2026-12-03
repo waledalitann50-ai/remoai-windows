@@ -1,0 +1,38 @@
+{
+  "name": "remoai",
+  "productName": "Remoai",
+  "version": "1.0.1",
+  "description": "REMO — تطبيق واحد للمحادثة والتحليل والكتابة وإنشاء الصور والفيديو، مع أدوات عمل متكاملة بالعربية والإنجليزية.",
+  "author": "REMO Desktop Studio",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.remo.remoai",
+    "productName": "Remoai",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "remo-app.json",
+      "assets/**/*"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}
