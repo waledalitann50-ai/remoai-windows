@@ -30,7 +30,7 @@ npm run dist       # produce the installer in dist/
 ```
 
 The installer is written to `dist/` as:
-- `remoai-Setup-1.0.3.exe`
+- `remoai-Setup-1.0.4.exe`
 
 
 ## Build it on GitHub (no Windows machine needed)
